@@ -1,0 +1,60 @@
+services:
+  text-extractor-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      EXTRACT_API_HOST: ${EXTRACT_API_HOST:-0.0.0.0}
+      EXTRACT_API_PORT: ${EXTRACT_API_PORT:-8000}
+      EXTRACT_API_AUTH_ENABLED: ${EXTRACT_API_AUTH_ENABLED:-true}
+      EXTRACT_API_AUTH_PROTECT_HEALTH: ${EXTRACT_API_AUTH_PROTECT_HEALTH:-false}
+      EXTRACT_API_BEARER_TOKEN: ${EXTRACT_API_BEARER_TOKEN:-replace_with_strong_token}
+      EXTRACT_API_MAX_PAGES_DEFAULT: ${EXTRACT_API_MAX_PAGES_DEFAULT:-0}
+      EXTRACT_API_OCR_FALLBACK_DEFAULT: ${EXTRACT_API_OCR_FALLBACK_DEFAULT:-true}
+      EXTRACT_API_MAX_FILE_SIZE_MB: ${EXTRACT_API_MAX_FILE_SIZE_MB:-25}
+      EXTRACT_STORAGE_BASE_DIR: ${EXTRACT_STORAGE_BASE_DIR:-runtime}
+      EXTRACT_UPLOADS_SUBDIR: ${EXTRACT_UPLOADS_SUBDIR:-uploads}
+      EXTRACT_ASSETS_SUBDIR: ${EXTRACT_ASSETS_SUBDIR:-assets}
+      EXTRACT_RESULTS_SUBDIR: ${EXTRACT_RESULTS_SUBDIR:-results}
+      EXTRACT_KEEP_UPLOADS: ${EXTRACT_KEEP_UPLOADS:-true}
+      EXTRACT_SAVE_RESULT_JSON: ${EXTRACT_SAVE_RESULT_JSON:-true}
+      EXTRACT_UNIFIED_MARKDOWN_ENABLED: ${EXTRACT_UNIFIED_MARKDOWN_ENABLED:-true}
+      EXTRACT_CACHE_BY_HASH_ENABLED: ${EXTRACT_CACHE_BY_HASH_ENABLED:-true}
+      EXTRACT_RETENTION_ENABLED: ${EXTRACT_RETENTION_ENABLED:-true}
+      EXTRACT_RETENTION_DAYS: ${EXTRACT_RETENTION_DAYS:-7}
+      EXTRACT_CLEANUP_ON_REQUEST: ${EXTRACT_CLEANUP_ON_REQUEST:-true}
+      EXTRACT_MONGODB_ENABLED: ${EXTRACT_MONGODB_ENABLED:-false}
+      EXTRACT_MONGODB_URI: ${EXTRACT_MONGODB_URI:-mongodb://localhost:27017}
+      EXTRACT_MONGODB_DATABASE: ${EXTRACT_MONGODB_DATABASE:-qa_pipeline_db}
+      EXTRACT_MONGODB_COLLECTION: ${EXTRACT_MONGODB_COLLECTION:-extract_results}
+      EXTRACT_MONGODB_TIMEOUT_MS: ${EXTRACT_MONGODB_TIMEOUT_MS:-5000}
+      EXTRACT_GEMINI_ENABLED: ${EXTRACT_GEMINI_ENABLED:-true}
+      EXTRACT_GEMINI_API_KEY: ${EXTRACT_GEMINI_API_KEY:-replace_with_real_gemini_key}
+      EXTRACT_GEMINI_MODEL: ${EXTRACT_GEMINI_MODEL:-gemini-2.0-flash}
+      EXTRACT_GEMINI_BASE_URL: ${EXTRACT_GEMINI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta}
+      EXTRACT_GEMINI_TEMPERATURE: ${EXTRACT_GEMINI_TEMPERATURE:-0.0}
+      EXTRACT_GEMINI_REQUEST_TIMEOUT_MS: ${EXTRACT_GEMINI_REQUEST_TIMEOUT_MS:-120000}
+      EXTRACT_GEMINI_MAX_OUTPUT_TOKENS: ${EXTRACT_GEMINI_MAX_OUTPUT_TOKENS:-8192}
+      EXTRACT_GEMINI_IMAGE_PROMPT: ${EXTRACT_GEMINI_IMAGE_PROMPT:-Extrae todo el texto visible de la imagen y devuelvelo en texto plano, respetando lineas y orden de lectura.}
+    ports:
+      - "8000:8000"
+    volumes:
+      - text-extractor-runtime:/app/runtime
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os, urllib.request; token = os.getenv('EXTRACT_API_BEARER_TOKEN', ''); headers = {'Authorization': f'Bearer {token}'} if token else {}; req = urllib.request.Request('http://127.0.0.1:8000/health', headers=headers); urllib.request.urlopen(req, timeout=3).read()",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  text-extractor-runtime:
